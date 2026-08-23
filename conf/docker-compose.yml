@@ -35,16 +35,16 @@ services:
       CATALOG_URI: jdbc:postgresql://postgres:5432/metastore_db
     entrypoint: >
       /bin/sh -c "
-      until (openssl s_client -connect postgres:5432 | grep 'Verification: OK') do echo '...waiting...' && sleep 1; done;
       java -jar iceberg-rest-image-all.jar
       "
     networks:
       - presto-network
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   postgres:
-    image: postgres
+    image: postgres:17
     container_name: postgres
     hostname: postgres
     volumes:
@@ -55,6 +55,11 @@ services:
       POSTGRES_DB: metastore_db
     networks:
       - presto-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d metastore_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   minio:
     image: minio/minio
